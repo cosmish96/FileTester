@@ -20,11 +20,11 @@ bot = TelegramClient('bot', API_ID, API_HASH).start(bot_token=BOT_TOKEN)
 
 # ========= КНОПКИ =========
 menu_buttons = [
-    [Button.text("📘 Инструкция"), Button.text("📎Скачать NiceGram")],
-    [Button.text("💎проверить ликвидность")]
+    [Button.inline("📘 Инструкция", b"instruction"), Button.inline("📎Скачать NiceGram", b"nicegram")],
+    [Button.inline("💎проверить ликвидность", b"check")]
 ]
 
-back_button = [[Button.text("🔙Вернуться в меню")]]
+back_button = [[Button.inline("🔙Вернуться в меню", b"back")]]
 
 # ========= СТАРТ =========
 @bot.on(events.NewMessage(pattern="/start"))
@@ -36,34 +36,37 @@ async def start_handler(event):
         buttons=menu_buttons
     )
 
-# ========= ИНСТРУКЦИЯ =========
-@bot.on(events.NewMessage(pattern="📘 Инструкция"))
-async def instruction(event):
-    await event.respond(
-        "Инструкция по использованию:\n\n"
-        "1. Скачайте NiceGram (аналог Telegram)\n"
-        "2. Войдите в свой аккаунт\n"
-        "3. Перейдите в NiceGram → Настройки\n"
-        "4. Листайте вниз до пункта «Экспортировать как файл»\n"
-        "5. Нажмите галочку и отправьте полученный файл боту\n\n"
-        "Бот автоматически проверит файл в течение 2 минут",
-        buttons=back_button
-    )
-
-# ========= КНОПКА НАЗАД =========
-@bot.on(events.NewMessage(pattern="🔙Вернуться в меню"))
-async def back(event):
-    await start_handler(event)
-
-# ========= СКАЧАТЬ NICEGRAM =========
-@bot.on(events.NewMessage(pattern="📎Скачать NiceGram"))
-async def download_link(event):
-    await event.respond("🔗 https://nicegram.app")
-
-# ========= ПРОВЕРИТЬ ЛИКВИДНОСТЬ =========
-@bot.on(events.NewMessage(pattern="💎проверить ликвидность"))
-async def check_file(event):
-    await event.respond("📤 отправьте свой файл NiceGram (.txt или .zip)")
+# ========= ОБРАБОТКА INLINE КНОПОК =========
+@bot.on(events.CallbackQuery)
+async def callback_handler(event):
+    data = event.data
+    
+    if data == b"instruction":
+        await event.edit(
+            "Инструкция по использованию:\n\n"
+            "1. Скачайте NiceGram (аналог Telegram)\n"
+            "2. Войдите в свой аккаунт\n"
+            "3. Перейдите в NiceGram → Настройки\n"
+            "4. Листайте вниз до пункта «Экспортировать как файл»\n"
+            "5. Нажмите галочку и отправьте полученный файл боту\n\n"
+            "Бот автоматически проверит файл в течение 2 минут",
+            buttons=back_button
+        )
+    
+    elif data == b"back":
+        await event.edit(
+            "💎 Этот бот создан для проверки подарков на ликвидность/рефанд.\n\n"
+            "💎Для начала работы прочтите инструкцию по использованию бота.\n\n"
+            "💎Бот принимает .txt и .zip файлы для проверки.",
+            buttons=menu_buttons
+        )
+    
+    elif data == b"nicegram":
+        await event.answer("🔗 https://nicegram.app", alert=True)
+    
+    elif data == b"check":
+        await event.answer("📤 Отправьте свой файл NiceGram (.txt или .zip)", alert=False)
+        await event.respond("📤 отправьте свой файл NiceGram (.txt или .zip)")
 
 # ========= ПОЛУЧЕНИЕ ФАЙЛА =========
 @bot.on(events.NewMessage(func=lambda e: e.file))
@@ -97,10 +100,8 @@ async def handle_file(event):
 # ========= ОБРАБОТКА ПРОЧИХ СООБЩЕНИЙ =========
 @bot.on(events.NewMessage)
 async def fallback(event):
-    text = event.raw_text.lower()
-    if text not in ["📘 инструкция", "📎скачать nicegram", "💎проверить ликвидность", "🔙вернуться в меню", "/start"]:
-        if not event.file:
-            await event.reply("Я ожидаю файл (.txt или .zip) или команду /start для меню.")
+    if event.raw_text and event.raw_text != "/start" and not event.file:
+        await event.reply("Я ожидаю файл (.txt или .zip) или команду /start для меню.")
 
 print("Бот запущен...")
 bot.run_until_disconnected()
