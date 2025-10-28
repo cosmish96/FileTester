@@ -30,6 +30,10 @@ env/
 # Environment variables
 .env
 
+# Telethon session files
+*.session
+*.session-journal
+
 # IDE
 .vscode/
 .idea/
