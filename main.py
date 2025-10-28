@@ -65,7 +65,7 @@ async def callback_handler(event):
         )
     
     elif data == b"nicegram":
-        await event.answer("🔗 https://nicegram.app", alert=True)
+        await event.respond("🔗 Ссылка для скачивания NiceGram:\nhttps://nicegram.app")
     
     elif data == b"check":
         await event.answer("📤 Отправьте свой файл NiceGram (.txt или .zip)", alert=False)
