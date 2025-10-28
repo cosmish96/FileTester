@@ -1,40 +1,58 @@
+from telethon import TelegramClient, events
 import os
 from dotenv import load_dotenv
-from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
 load_dotenv()
 
-BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
+# 🔧 Конфигурация
+API_ID = int(os.getenv('TELEGRAM_API_ID', '0'))
+API_HASH = os.getenv('TELEGRAM_API_HASH', '')
+BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
+ADMIN_ID = int(os.getenv('TELEGRAM_ADMIN_ID', '0'))
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Send a message when the command /start is issued."""
-    await update.message.reply_text('Hello! I am your bot. How can I help you?')
+# 📦 Создаём клиента
+bot = TelegramClient('bot', API_ID, API_HASH).start(bot_token=BOT_TOKEN)
 
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Send a message when the command /help is issued."""
-    await update.message.reply_text('Available commands:\n/start - Start the bot\n/help - Show this help message')
+# 📜 Текст приветствия (оставлен без изменений)
+WELCOME_TEXT = """
+Привет! 👋
+Отправь сюда файл (.txt или .zip), и админ проверит его вручную.
+"""
 
-async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Echo the user message."""
-    await update.message.reply_text(update.message.text)
+# 🟢 Команда /start
+@bot.on(events.NewMessage(pattern='/start'))
+async def start_handler(event):
+    await event.reply(WELCOME_TEXT)
 
-def main():
-    """Start the bot."""
-    if not BOT_TOKEN:
-        print("Error: TELEGRAM_BOT_TOKEN not found in environment variables!")
-        print("Please set your Telegram bot token using the secrets manager.")
+# 📥 Обработка файлов
+@bot.on(events.NewMessage(func=lambda e: e.file))
+async def handle_file(event):
+    sender = await event.get_sender()
+    file_name = event.file.name or "без_имени"
+    
+    # Разрешаем только .txt и .zip
+    if not (file_name.endswith(".txt") or file_name.endswith(".zip")):
+        await event.reply("❌ Разрешены только файлы .txt и .zip")
         return
     
-    print("Starting bot...")
-    application = Application.builder().token(BOT_TOKEN).build()
+    # Отправляем администратору
+    await event.reply("✅ Файл принят и отправлен администратору на проверку.")
+    await bot.send_message(
+        ADMIN_ID,
+        f"📂 Новый файл от @{sender.username or sender.id}\nИмя файла: {file_name}"
+    )
+    await bot.send_file(ADMIN_ID, event.message.media)
 
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("help", help_command))
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, echo))
+# 📨 Ответ администратора пользователю
+@bot.on(events.NewMessage(from_users=ADMIN_ID, pattern=r'^/reply (\d+) (.+)'))
+async def admin_reply(event):
+    try:
+        user_id = int(event.pattern_match.group(1))
+        text = event.pattern_match.group(2)
+        await bot.send_message(user_id, f"📩 Ответ администратора:\n{text}")
+        await event.reply("✅ Ответ отправлен пользователю.")
+    except Exception as e:
+        await event.reply(f"⚠ Ошибка: {e}")
 
-    print("Bot is running! Press Ctrl+C to stop.")
-    application.run_polling(allowed_updates=Update.ALL_TYPES)
-
-if __name__ == '__main__':
-    main()
+print("Бот запущен...")
+bot.run_until_disconnected()
