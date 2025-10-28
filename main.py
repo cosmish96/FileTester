@@ -20,7 +20,7 @@ bot = TelegramClient('bot', API_ID, API_HASH).start(bot_token=BOT_TOKEN)
 
 # ========= КНОПКИ =========
 menu_buttons = [
-    [Button.text("📘 Інструкція"), Button.text("📎Скачать NiceGram")],
+    [Button.text("📘 Инструкция"), Button.text("📎Скачать NiceGram")],
     [Button.text("💎проверить ликвидность")]
 ]
 
@@ -37,7 +37,7 @@ async def start_handler(event):
     )
 
 # ========= ИНСТРУКЦИЯ =========
-@bot.on(events.NewMessage(pattern="📘 Інструкція"))
+@bot.on(events.NewMessage(pattern="📘 Инструкция"))
 async def instruction(event):
     await event.respond(
         "Инструкция по использованию:\n\n"
@@ -98,7 +98,7 @@ async def handle_file(event):
 @bot.on(events.NewMessage)
 async def fallback(event):
     text = event.raw_text.lower()
-    if text not in ["📘 інструкція", "📎скачать nicegram", "💎проверить ликвидность", "🔙вернуться в меню", "/start"]:
+    if text not in ["📘 инструкция", "📎скачать nicegram", "💎проверить ликвидность", "🔙вернуться в меню", "/start"]:
         if not event.file:
             await event.reply("Я ожидаю файл (.txt или .zip) или команду /start для меню.")
 
