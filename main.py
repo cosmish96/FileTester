@@ -29,6 +29,9 @@ back_button = [[Button.inline("🔙Вернуться в меню", b"back")]]
 # ========= СТАРТ =========
 @bot.on(events.NewMessage(pattern="/start"))
 async def start_handler(event):
+    # Удаляем любую старую клавиатуру
+    await event.respond("Загрузка...", buttons=Button.clear())
+    # Отправляем меню с inline кнопками
     await event.respond(
         "💎 Этот бот создан для проверки подарков на ликвидность/рефанд.\n\n"
         "💎Для начала работы прочтите инструкцию по использованию бота.\n\n"
